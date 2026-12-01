@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#151612">
+    <meta name="description" content="用移动光圈比对相邻分镜、标出穿帮并导出补拍清单。">
+    <title>闹鬼剪辑室 · Haunted Cut</title>
+    <link rel="stylesheet" href="assets/app.css">
+    <script defer src="assets/locale.js"></script>
+    <script defer src="assets/demo.js"></script>
+    <script defer src="assets/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true"></span>
+          <div>
+            <h1 data-en="Haunted Cut">闹鬼剪辑室</h1>
+            <p data-en="Storyboard continuity" lang="en">Haunted Cut</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <span class="local-label"><span aria-hidden="true"></span> <span data-en="Local processing">本机处理</span></span>
+          <button class="button button-export" id="export" type="button" disabled>
+            <span aria-hidden="true">↧</span> <span data-en="Export CSV">导出补拍清单</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="viewer" aria-labelledby="viewer-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="viewer-title" data-en="Shot continuity">分镜核对</h2>
+            <p id="viewer-help" data-en="Move the flashlight to reveal the next frame and pin continuity issues.">移动光圈查看后一镜。发现穿帮时，直接标在画面上。</p>
+          </div>
+          <div class="section-actions">
+            <button class="button button-quiet" id="new-group" type="button" data-en="New pair" hidden>新建一组</button>
+            <button class="button button-quiet" id="workspace-switch" type="button" data-en="Use my frames">使用我的素材</button>
+          </div>
+        </div>
+
+        <div class="frame-slots">
+          <div class="frame-slot" id="drop-a">
+            <span class="frame-letter">A</span>
+            <div class="frame-text">
+              <span data-en="Previous shot">前一镜</span>
+              <strong id="name-a" data-en="Waiting for image">等待载入</strong>
+            </div>
+            <button class="button button-file" type="button" id="pick-a" aria-label="选择前一镜" data-en-label="Choose previous shot" data-en="Choose">选图</button>
+            <input id="file-a" type="file" accept="image/*" aria-label="上传前一镜" data-en-label="Import previous shot" hidden>
+          </div>
+          <div class="frame-slot" id="drop-b">
+            <span class="frame-letter frame-letter-b">B</span>
+            <div class="frame-text">
+              <span data-en="Next shot">后一镜</span>
+              <strong id="name-b" data-en="Waiting for image">等待载入</strong>
+            </div>
+            <button class="button button-file" type="button" id="pick-b" aria-label="选择后一镜" data-en-label="Choose next shot" data-en="Choose">选图</button>
+            <input id="file-b" type="file" accept="image/*" aria-label="上传后一镜" data-en-label="Import next shot" hidden>
+          </div>
+        </div>
+
+        <div class="viewer-tools">
+          <div class="segmented" role="group" aria-label="比对方式" data-en-label="Comparison mode">
+            <button class="segment" id="mode-lens" type="button" aria-pressed="true">
+              <span class="lens-symbol" aria-hidden="true"></span> <span data-en="Flashlight">光圈对照</span>
+            </button>
+            <button class="segment" id="mode-side" type="button" aria-pressed="false">
+              <span class="side-symbol" aria-hidden="true"></span> <span data-en="Side by side">并排</span>
+            </button>
+          </div>
+          <div class="tool-actions">
+            <label class="lens-size" id="lens-control" for="lens-radius">
+              <span data-en="Beam">光圈</span>
+              <input id="lens-radius" type="range" min="28" max="175" value="88">
+              <output id="lens-value" for="lens-radius">88</output>
+            </label>
+            <button class="button button-mark" id="toggle-mark" type="button" aria-pressed="false" disabled>
+              <span aria-hidden="true">+</span> <span data-en="Add pin">标记穿帮</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="view-matte">
+          <div class="stage" id="stage">
+            <div class="image-area" id="image-area" tabindex="0" role="group"
+                 aria-label="分镜比对画面。可用方向键移动光圈，标记模式下可按回车添加标记。"
+                 data-en-label="Frame comparison. Move the flashlight with arrow keys. In pin mode, press Enter to drop a pin.">
+              <img id="image-a" class="frame-image" alt="前一镜" data-en-alt="Previous shot" draggable="false" hidden>
+              <img id="image-b" class="frame-image image-overlay" alt="后一镜光圈" data-en-alt="Next shot inside the beam" draggable="false" hidden>
+              <span class="lens-ring" id="lens-ring" aria-hidden="true" hidden></span>
+              <div class="markers" id="markers" aria-label="画面标记" data-en-label="Frame pins"></div>
+              <div class="stage-empty" id="stage-empty">
+                <span class="empty-aperture" aria-hidden="true"></span>
+                <p id="empty-text" data-en="Choose or drop two adjacent frames">选择或拖入两张相邻分镜</p>
+              </div>
+              <span class="image-tag image-tag-a" id="stage-tag" data-en="Frame A" hidden>画面 A</span>
+              <span class="image-tag image-tag-lens" id="lens-tag" data-en="Beam reveals B" hidden>光圈查看 B</span>
+            </div>
+          </div>
+          <div class="split-view" id="split-view" hidden>
+            <figure>
+              <div class="split-image"><img id="split-a" alt="并排视图中的前一镜" data-en-alt="Previous shot" hidden><span id="split-empty-a" data-en="Choose the previous shot">选择前一镜</span></div>
+              <figcaption><span class="split-label" data-en="Frame A">画面 A</span> <span id="split-name-a"></span></figcaption>
+            </figure>
+            <figure>
+              <div class="split-image"><img id="split-b" alt="并排视图中的后一镜" data-en-alt="Next shot" hidden><span id="split-empty-b" data-en="Choose the next shot">选择后一镜</span></div>
+              <figcaption><span class="split-label" data-en="Frame B">画面 B</span> <span id="split-name-b"></span></figcaption>
+            </figure>
+          </div>
+        </div>
+        <div class="viewer-footer">
+          <span id="frame-info" data-en="Drop each image on its shot slot.">可将文件拖到对应的镜头栏。</span>
+          <span id="viewer-mode-status" data-en="Demo frames">演示素材</span>
+        </div>
+      </section>
+
+      <aside class="issue-panel" aria-labelledby="issues-title">
+        <div class="issue-heading">
+          <div>
+            <h2 id="issues-title" data-en="Reshoot list">补拍清单</h2>
+            <p id="issue-count" data-en="0 issues">0 处穿帮</p>
+          </div>
+          <span class="issue-icon" aria-hidden="true">⌕</span>
+        </div>
+        <div id="issues-empty" class="issues-empty">
+          <p data-en="No pins yet">还没有标记</p>
+          <span data-en="Select Add pin, then click an area in the frame.">选中「标记穿帮」，再点画面上的位置。</span>
+        </div>
+        <ol class="issue-list" id="issue-list" aria-label="穿帮标记" data-en-label="Continuity issues"></ol>
+        <section id="issue-editor" class="issue-editor" aria-labelledby="editor-title" hidden>
+          <div class="editor-heading">
+            <h3 id="editor-title" data-en="Edit pin">编辑标记</h3>
+            <button class="text-button" id="locate-pin" type="button" data-en="Show on frame">回到画面</button>
+          </div>
+          <label class="editor-field" for="issue-category">
+            <span data-en="Category">类别</span>
+            <select id="issue-category">
+              <option value="prop" data-en="Prop">道具</option>
+              <option value="eyeline" data-en="Eyeline">视线</option>
+              <option value="light" data-en="Lighting">光线</option>
+              <option value="other" data-en="Other">其他</option>
+            </select>
+          </label>
+          <label class="editor-field" for="issue-note">
+            <span data-en="Reshoot note">补拍说明</span>
+            <textarea id="issue-note" rows="3" maxlength="600" placeholder="记录要补拍或修正的细节" data-en-placeholder="Describe what to fix in the next take"></textarea>
+          </label>
+          <button class="text-button remove-button" id="remove-pin" type="button" data-en="Delete pin">删除此标记</button>
+        </section>
+      </aside>
+      <p id="feedback" class="feedback" role="status" hidden></p>
+    </main>
+    <dialog class="confirm-dialog" id="new-group-dialog" aria-labelledby="new-group-title">
+      <form method="dialog">
+        <h2 id="new-group-title" data-en="Start a new frame pair">新建一组分镜</h2>
+        <p data-en="This clears the current personal frames and pins. To keep your list, cancel and export it first.">当前这组分镜和标记会从工作台清空。需要保留清单时，可以先取消并导出。</p>
+        <div class="dialog-actions">
+          <button class="button" value="cancel" data-en="Cancel" autofocus>取消</button>
+          <button class="button button-export" value="clear" data-en="Clear and start">清空并新建</button>
+        </div>
+      </form>
+    </dialog>
+    <noscript>Enable JavaScript to compare frames locally. 请开启 JavaScript 以在本机比对分镜。</noscript>
+  </body>
+</html>

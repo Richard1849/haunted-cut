@@ -1,0 +1,9 @@
+{
+  "name": "haunted-cut",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "node serve.mjs",
+    "check": "node --check serve.mjs && node --check dist/assets/locale.js && node --check dist/assets/demo.js && node --check dist/assets/app.js"
+  }
+}
